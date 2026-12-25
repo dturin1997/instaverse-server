@@ -1,24 +1,15 @@
-import jwt from 'jsonwebtoken';
+import jwt from "jsonwebtoken";
 
-const authentication = async (req, res, next) => {
-
-    try {
-
-        const token = req.headers.authorization.split(' ')[1];
-
-        if (token) {
-            let decodedData = jwt.verify(token, "1234");
-
-            req.userId = decodedData?.id;
-        }
-
-        next();
-
-    } catch (error) {
-        //return res.json({ mensaje: "No esta autorizado"});
-        console.log(error);
-    }
-
-};
-
-export default authentication;
+export default function authentication(req, res, next) {
+  const token = req.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+  try {
+    const { id, username } = jwt.verify(token, req.app.locals.secret, {
+      algorithms: ["HS256"],
+    });
+    if (!id || !username) throw new Error("Missing identity");
+    req.user = { id, username };
+  } catch {
+    return res.status(401).json({ message: "Please sign in again" });
+  }
+  next();
+}
