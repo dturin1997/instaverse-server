@@ -18,5 +18,8 @@
     "express": "^4.22.3",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.24.15"
+  },
+  "engines": {
+    "node": "22.x || 24.x"
   }
 }
