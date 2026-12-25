@@ -1,15 +1,13 @@
 import mongoose from "mongoose";
 
 const storySchema = mongoose.Schema({
-    caption: { type: String, required: true },
-    username: { type: String, required: true },
-    userId: { type: String, required: true },
-    //userId: { type: String },
-    image: { type: String, required: true },
-    tags: String,
-    //likes: { type: Number, default: 0 },
-    likes: { type: [String], default: [] },
-    postDate: { type: Date, default: new Date() },
+  caption: { type: String, required: true },
+  username: { type: String, required: true },
+  userId: { type: String, required: true },
+  image: { type: String, required: true },
+  tags: String,
+  likes: { type: [String], default: [] },
+  postDate: { type: Date, default: Date.now },
 });
 
 export default mongoose.model("Story", storySchema);

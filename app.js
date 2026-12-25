@@ -1,35 +1,21 @@
-import express from 'express';
-import bodyParser from 'body-parser';
-import mongoose from 'mongoose';
-import cors from 'cors';
-import storyRoutes from './routes/stories.js'
-import userRoutes from './routes/users.js'
-import dotenv from "dotenv";
-//const express = require('express')
+import { imageStore } from "./images.js";
+import User from "./models/user.js";
+import "dotenv/config";
+import mongoose from "mongoose";
+import { createApp } from "./server.js";
 
-const app = express();
-dotenv.config()
-
-app.use(bodyParser.json({ limit: "32mb", extended: true }));
-app.use(bodyParser.urlencoded({ limit: "32mb", extended: true }));
-app.use(cors());
-
-app.use("/stories", storyRoutes);
-app.use("/user", userRoutes);
-
-//const MONGO_URI = "mongodb+srv://instaverse:instaverse@cluster0.mjsqwcg.mongodb.net/?retryWrites=true&w=majority";
-const MONGO_URI = process.env.MONGO_URI;
-const PORT = process.env.PORT || 5001;
-
-const connectDB = async () => {
-    try {
-        await mongoose.connect(MONGO_URI);
-        app.listen(PORT, () => console.log(`Server running on port: ${PORT}`));
-    }catch (err) {
-        console.error("Connection to MongoDB failed", err.message)
-    }
+const { MONGO_URI, JWT_SECRET, CLIENT_ORIGIN, PORT = 5001 } = process.env;
+if (!MONGO_URI) throw new Error("MONGO_URI is required");
+const app = createApp(JWT_SECRET, CLIENT_ORIGIN);
+app.locals.images = imageStore(process.env);
+try {
+  await mongoose.connect(MONGO_URI);
+  await User.init();
+  app.listen(PORT, () => console.info("Instaverse listening on port", PORT));
+} catch {
+  console.error(
+    "MongoDB startup failed. Check connectivity and the unique email index.",
+  );
+  await mongoose.disconnect();
+  process.exitCode = 1;
 }
-
-connectDB();
-mongoose.connection.on("open", () => console.log("Connection to database has been established successfully"));
-mongoose.connection.on("error", (err) => console.log(err));
