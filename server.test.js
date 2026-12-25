@@ -11,7 +11,10 @@ const id = "123456789012345678901234";
 const token = jwt.sign({ id, username: "Sam" }, secret);
 let server;
 before(async () => {
-  server = createApp(secret).listen(0, "127.0.0.1");
+  server = createApp(secret, "https://instaverse.djturin.dev/").listen(
+    0,
+    "127.0.0.1",
+  );
   await once(server, "listening");
 });
 after(() => server.close());
@@ -90,6 +93,7 @@ test("registration response excludes the password hash", async (t) => {
   });
   assert.equal(response.status, 201);
   const data = await response.json();
+  assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(data.result.password, undefined);
   assert.equal(jwt.verify(data.token, secret).id, id);
 });
@@ -130,4 +134,22 @@ test("invalid cursors and oversized pages are rejected", async () => {
       (await send("/stories?" + query, undefined, "GET")).status,
       400,
     );
+});
+
+test("signup preflight accepts the configured site even with a trailing slash", async () => {
+  const origin = "https://instaverse.djturin.dev";
+  const response = await fetch(
+    "http://127.0.0.1:" + server.address().port + "/user/signup",
+    {
+      method: "OPTIONS",
+      headers: {
+        origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    },
+  );
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), origin);
+  assert.match(response.headers.get("access-control-allow-methods"), /POST/);
 });

@@ -9,7 +9,13 @@ export function createApp(secret, origin) {
   const app = express();
   app.disable("x-powered-by");
   app.locals.secret = secret;
-  app.use(cors({ origin: origin || "*" }));
+  const allowedOrigin = origin?.trim().replace(/\/+$/, "") || "*";
+  app.use(cors({ origin: allowedOrigin }));
+  app.use((req, res, next) => {
+    // Session responses and mutable feeds must not be cached by proxies.
+    res.set("Cache-Control", "no-store");
+    next();
+  });
   app.use("/user", express.json({ limit: "16kb" }), users);
   app.use("/stories", express.json({ limit: "8mb" }), stories);
   app.use((req, res) => res.status(404).json({ message: "Route not found" }));
