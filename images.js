@@ -5,10 +5,7 @@ import {
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 
-export function imageStore(
-  { S3_BUCKET: Bucket, IMAGE_BASE_URL },
-  client = new S3Client({}),
-) {
+export function imageStore({ S3_BUCKET: Bucket, IMAGE_BASE_URL }, client) {
   if (!Bucket && !IMAGE_BASE_URL) return null;
   if (
     !Bucket ||
@@ -16,6 +13,7 @@ export function imageStore(
     new URL(IMAGE_BASE_URL).protocol !== "https:"
   )
     throw new Error("Set S3_BUCKET and an HTTPS IMAGE_BASE_URL together");
+  client ??= new S3Client({});
   const base = IMAGE_BASE_URL.replace(/\/$/, "") + "/";
   return {
     async upload(image) {
